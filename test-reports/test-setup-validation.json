@@ -1,0 +1,138 @@
+{
+  "timestamp": "2025-07-30T06:51:21.348Z",
+  "summary": {
+    "status": "VALID",
+    "score": 100,
+    "issues": []
+  },
+  "details": {
+    "dependencies": [
+      {
+        "name": "axios",
+        "location": "root",
+        "version": "^1.6.0",
+        "status": "FOUND"
+      },
+      {
+        "name": "concurrently",
+        "location": "root",
+        "version": "^9.2.0",
+        "status": "FOUND"
+      },
+      {
+        "name": "@nestjs/testing",
+        "location": "backend",
+        "version": "^10.0.0",
+        "status": "FOUND"
+      },
+      {
+        "name": "supertest",
+        "location": "backend",
+        "version": "^6.3.3",
+        "status": "FOUND"
+      },
+      {
+        "name": "jest",
+        "location": "backend",
+        "version": "^29.5.0",
+        "status": "FOUND"
+      },
+      {
+        "name": "@testing-library/react",
+        "location": "frontend",
+        "version": "^13.4.0",
+        "status": "FOUND"
+      },
+      {
+        "name": "@testing-library/jest-dom",
+        "location": "frontend",
+        "version": "^5.16.5",
+        "status": "FOUND"
+      }
+    ],
+    "files": [
+      {
+        "path": "scripts/system-integration-test.js",
+        "description": "System Integration Test Runner",
+        "status": "EXISTS"
+      },
+      {
+        "path": "scripts/performance-test.js",
+        "description": "Performance Test Runner",
+        "status": "EXISTS"
+      },
+      {
+        "path": "scripts/security-test.js",
+        "description": "Security Test Runner",
+        "status": "EXISTS"
+      },
+      {
+        "path": "scripts/usability-test.js",
+        "description": "Usability Test Runner",
+        "status": "EXISTS"
+      },
+      {
+        "path": "scripts/coverage-analysis.js",
+        "description": "Coverage Analysis Script",
+        "status": "EXISTS"
+      },
+      {
+        "path": "scripts/run-quality-assurance.js",
+        "description": "Main QA Runner",
+        "status": "EXISTS"
+      },
+      {
+        "path": "backend/test/jest-e2e.json",
+        "description": "E2E Jest Configuration",
+        "status": "EXISTS"
+      },
+      {
+        "path": "backend/test/setup-e2e.ts",
+        "description": "E2E Test Setup",
+        "status": "EXISTS"
+      },
+      {
+        "path": "backend/test/app.e2e-spec.ts",
+        "description": "App E2E Tests",
+        "status": "EXISTS"
+      },
+      {
+        "path": "backend/test/auth.e2e-spec.ts",
+        "description": "Auth E2E Tests",
+        "status": "EXISTS"
+      },
+      {
+        "path": "backend/test/employees.e2e-spec.ts",
+        "description": "Employees E2E Tests",
+        "status": "EXISTS"
+      },
+      {
+        "path": "docs/TESTING.md",
+        "description": "Testing Documentation",
+        "status": "EXISTS"
+      }
+    ],
+    "configuration": [
+      {
+        "name": "Root Package.json Scripts",
+        "status": "VALID",
+        "message": "All QA scripts configured"
+      },
+      {
+        "name": "Backend Jest Configuration",
+        "status": "VALID",
+        "message": "Jest configuration found"
+      },
+      {
+        "name": "E2E Jest Configuration",
+        "status": "VALID",
+        "message": "E2E Jest configuration valid"
+      },
+      {
+        "name": "Test Reports Directory",
+        "status": "VALID",
+        "message": "Test reports directory created"
+      }
+    ]
+  }
+}

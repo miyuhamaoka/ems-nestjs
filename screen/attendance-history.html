@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>出勤履歴 - EMS-NestJS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .required {
+            color: #dc3545;
+        }
+        .form-control.is-invalid {
+            border-color: #dc3545;
+        }
+        .form-control.is-valid {
+            border-color: #28a745;
+        }
+        .invalid-feedback {
+            display: block;
+        }
+        .loading-spinner {
+            display: none;
+        }
+        .loading .loading-spinner {
+            display: inline-block;
+        }
+        .loading .btn-text {
+            display: none;
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+        }
+        .stats-number {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        @media (max-width: 768px) {
+            .stats-number {
+                font-size: 1.5rem;
+            }
+            .btn-group {
+                flex-direction: column;
+            }
+            .btn-group .btn {
+                border-radius: 0.375rem !important;
+                margin-bottom: 0.25rem;
+            }
+        }
+        @media (max-width: 576px) {
+            .table-responsive {
+                font-size: 0.875rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <div class="navbar-brand">
+                <i class="bi bi-building me-2"></i>EMS-NestJS
+            </div>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="ナビゲーションの切り替え">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="overview.html"><i class="bi bi-house me-1"></i>Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="employees.html"><i class="bi bi-people me-1"></i>従業員</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="departments.html"><i class="bi bi-diagram-3 me-1"></i>部署</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="attendance.html" aria-current="page"><i class="bi bi-clock me-1"></i>出勤管理</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle me-1"></i>田中 太郎
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i>プロフィール</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>設定</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="login.html"><i class="bi bi-box-arrow-right me-2"></i>ログアウト</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <!-- Page Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+            <div>
+                <h1 class="h3 mb-2 mb-md-0">出勤履歴</h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="overview.html">Dashboard</a></li>
+                        <li class="breadcrumb-item"><a href="attendance.html">出勤管理</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">出勤履歴</li>
+                    </ol>
+                </nav>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="attendance.html" class="btn btn-outline-primary">
+                    <i class="bi bi-clock me-1"></i>出勤管理に戻る
+                </a>
+                <button class="btn btn-success" id="exportButton">
+                    <i class="bi bi-download me-1"></i>エクスポート
+                </button>
+            </div>
+        </div>
+
+        <!-- Monthly Statistics -->
+        <div class="row mb-4">
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card stats-card">
+                    <div class="card-body text-center">
+                        <i class="bi bi-calendar-check display-4 mb-2"></i>
+                        <div class="stats-number">22</div>
+                        <div>出勤日数</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <i class="bi bi-clock display-4 mb-2"></i>
+                        <div class="stats-number">176</div>
+                        <div>総勤務時間</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center">
+                        <i class="bi bi-clock-history display-4 mb-2"></i>
+                        <div class="stats-number">12</div>
+                        <div>残業時間</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body text-center">
+                        <i class="bi bi-pause-circle display-4 mb-2"></i>
+                        <div class="stats-number">22</div>
+                        <div>休憩時間</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Section -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form id="filterForm">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label for="startDate" class="form-label">開始日</label>
+                            <input type="date" 
+                                   class="form-control" 
+                                   id="startDate" 
+                                   name="startDate"
+                                   value="2024-01-01"
+                                   aria-label="開始日">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="endDate" class="form-label">終了日</label>
+                            <input type="date" 
+                                   class="form-control" 
+                                   id="endDate" 
+                                   name="endDate"
+                                   value="2024-02-01"
+                                   aria-label="終了日">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="statusFilter" class="form-label">ステータス</label>
+                            <select class="form-select" id="statusFilter" name="status" aria-label="ステータスでフィルター">
+                                <option value="">すべて</option>
+                                <option value="present">出勤</option>
+                                <option value="absent">欠勤</option>
+                                <option value="late">遅刻</option>
+                                <option value="early">早退</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary d-block w-100" id="filterButton">
+                                <span class="loading-spinner spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                <span class="btn-text">
+                                    <i class="bi bi-funnel me-1"></i>フィルター
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Attendance History Table -->
+        <div class="card">
+            <div class="card-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+                <div class="d-flex align-items-center">
+                    <h5 class="mb-0 me-3">出勤履歴</h5>
+                    <span class="badge bg-secondary" id="totalCount">全 31 件</span>
+                </div>
+                <div class="d-flex align-items-center">
+                    <label for="pageSize" class="form-label me-2 mb-0">表示件数:</label>
+                    <select class="form-select form-select-sm" id="pageSize" name="limit" style="width: auto;" aria-label="1ページあたりの表示件数">
+                        <option value="10">10件</option>
+                        <option value="25" selected>25件</option>
+                        <option value="50">50件</option>
+                        <option value="100">100件</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Loading Spinner -->
+                <div class="text-center py-5 d-none" id="loadingSpinner">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">読み込み中...</span>
+                    </div>
+                    <p class="mt-2 text-muted">データを読み込んでいます...</p>
+                </div>
+                
+                <!-- Empty State -->
+                <div class="text-center py-5 d-none" id="emptyState">
+                    <i class="bi bi-clock-history display-1 text-muted"></i>
+                    <h5 class="mt-3 text-muted">出勤履歴が見つかりません</h5>
+                    <p class="text-muted">フィルター条件を変更してください。</p>
+                </div>
+                
+                <!-- Attendance Table -->
+                <div class="table-responsive" id="attendanceTable">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">
+                                    <button class="btn btn-link p-0 text-decoration-none text-dark fw-bold" data-sort="date">
+                                        日付 <i class="bi bi-arrow-up-down ms-1"></i>
+                                    </button>
+                                </th>
+                                <th scope="col">曜日</th>
+                                <th scope="col">
+                                    <button class="btn btn-link p-0 text-decoration-none text-dark fw-bold" data-sort="clockIn">
+                                        出勤時刻 <i class="bi bi-arrow-up-down ms-1"></i>
+                                    </button>
+                                </th>
+                                <th scope="col">
+                                    <button class="btn btn-link p-0 text-decoration-none text-dark fw-bold" data-sort="clockOut">
+                                        退勤時刻 <i class="bi bi-arrow-up-down ms-1"></i>
+                                    </button>
+                                </th>
+                                <th scope="col">勤務時間</th>
+                                <th scope="col">休憩時間</th>
+                                <th scope="col">残業時間</th>
+                                <th scope="col">ステータス</th>
+                                <th scope="col">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTableBody">
+                            <tr>
+                                <td>2024/02/01</td>
+                                <td>木</td>
+                                <td>09:00</td>
+                                <td>--:--</td>
+                                <td>5時間30分</td>
+                                <td>45分</td>
+                                <td>0分</td>
+                                <td><span class="badge bg-primary">出勤中</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="tooltip" 
+                                            data-bs-placement="top" 
+                                            title="詳細表示"
+                                            aria-label="2024年2月1日の詳細を表示">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>2024/01/31</td>
+                                <td>水</td>
+                                <td>09:00</td>
+                                <td>17:45</td>
+                                <td>7時間45分</td>
+                                <td>1時間</td>
+                                <td>0分</td>
+                                <td><span class="badge bg-success">出勤</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="tooltip" 
+                                            data-bs-placement="top" 
+                                            title="詳細表示"
+                                            aria-label="2024年1月31日の詳細を表示">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>2024/01/30</td>
+                                <td>火</td>
+                                <td>09:15</td>
+                                <td>18:30</td>
+                                <td>8時間15分</td>
+                                <td>1時間</td>
+                                <td>30分</td>
+                                <td><span class="badge bg-warning">遅刻</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="tooltip" 
+                                            data-bs-placement="top" 
+                                            title="詳細表示"
+                                            aria-label="2024年1月30日の詳細を表示">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>2024/01/29</td>
+                                <td>月</td>
+                                <td>09:00</td>
+                                <td>18:00</td>
+                                <td>8時間</td>
+                                <td>1時間</td>
+                                <td>0分</td>
+                                <td><span class="badge bg-success">出勤</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="tooltip" 
+                                            data-bs-placement="top" 
+                                            title="詳細表示"
+                                            aria-label="2024年1月29日の詳細を表示">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>2024/01/26</td>
+                                <td>金</td>
+                                <td>09:00</td>
+                                <td>19:30</td>
+                                <td>9時間30分</td>
+                                <td>1時間</td>
+                                <td>1時間30分</td>
+                                <td><span class="badge bg-info">残業</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="tooltip" 
+                                            data-bs-placement="top" 
+                                            title="詳細表示"
+                                            aria-label="2024年1月26日の詳細を表示">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>2024/01/25</td>
+                                <td>木</td>
+                                <td>--:--</td>
+                                <td>--:--</td>
+                                <td>0時間</td>
+                                <td>0分</td>
+                                <td>0分</td>
+                                <td><span class="badge bg-danger">欠勤</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="tooltip" 
+                                            data-bs-placement="top" 
+                                            title="詳細表示"
+                                            aria-label="2024年1月25日の詳細を表示">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <nav aria-label="出勤履歴ページネーション" class="mt-4">
+                    <div class="d-flex justify-content-between align-items-center flex-column flex-md-row gap-3">
+                        <div class="text-muted">
+                            <span id="paginationInfo">1-25 件目 / 全 31 件</span>
+                        </div>
+                        <ul class="pagination mb-0" id="pagination">
+                            <li class="page-item disabled">
+                                <a class="page-link" href="#" tabindex="-1" aria-disabled="true" aria-label="前のページ">
+                                    <i class="bi bi-chevron-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item active" aria-current="page">
+                                <a class="page-link" href="#">1</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="#">2</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="#" aria-label="次のページ">
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Detail Modal -->
+    <div class="modal fade" id="attendanceDetailModal" tabindex="-1" aria-labelledby="attendanceDetailModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="attendanceDetailModalLabel">出勤詳細 - 2024年2月1日</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>基本情報</h6>
+                            <table class="table table-sm">
+                                <tr>
+                                    <th>日付</th>
+                                    <td>2024年2月1日 (木)</td>
+                                </tr>
+                                <tr>
+                                    <th>出勤時刻</th>
+                                    <td>09:00</td>
+                                </tr>
+                                <tr>
+                                    <th>退勤時刻</th>
+                                    <td>--:--</td>
+                                </tr>
+                                <tr>
+                                    <th>勤務時間</th>
+                                    <td>5時間30分</td>
+                                </tr>
+                                <tr>
+                                    <th>休憩時間</th>
+                                    <td>45分</td>
+                                </tr>
+                                <tr>
+                                    <th>残業時間</th>
+                                    <td>0分</td>
+                                </tr>
+                                <tr>
+                                    <th>ステータス</th>
+                                    <td><span class="badge bg-primary">出勤中</span></td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>活動履歴</h6>
+                            <div class="timeline">
+                                <div class="d-flex mb-2">
+                                    <div class="flex-shrink-0">
+                                        <div class="bg-success rounded-circle p-1">
+                                            <i class="bi bi-play-circle text-white small"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-2">
+                                        <small><strong>出勤</strong> - 09:00</small>
+                                    </div>
+                                </div>
+                                <div class="d-flex mb-2">
+                                    <div class="flex-shrink-0">
+                                        <div class="bg-warning rounded-circle p-1">
+                                            <i class="bi bi-pause-circle text-white small"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-2">
+                                        <small><strong>休憩開始</strong> - 12:00</small>
+                                    </div>
+                                </div>
+                                <div class="d-flex mb-2">
+                                    <div class="flex-shrink-0">
+                                        <div class="bg-info rounded-circle p-1">
+                                            <i class="bi bi-play-circle text-white small"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-2">
+                                        <small><strong>休憩終了</strong> - 12:45</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <h6>業務内容</h6>
+                        <p class="text-muted">まだ退勤していません。</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">閉じる</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+
+        // Filter form submission
+        document.getElementById('filterForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            // Add filter logic
+        });
+
+        // Export button
+        document.getElementById('exportButton').addEventListener('click', function() {
+            // Add export logic
+        });
+
+        // Detail modal
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(button => {
+            button.addEventListener('click', function() {
+                const modal = new bootstrap.Modal(document.getElementById('attendanceDetailModal'));
+                modal.show();
+            });
+        });
+
+        // Sort functionality
+        document.querySelectorAll('[data-sort]').forEach(button => {
+            button.addEventListener('click', function() {
+                // Add sort logic
+            });
+        });
+
+        // Page size change
+        document.getElementById('pageSize').addEventListener('change', function() {
+            // Add page size change logic
+        });
+    </script>
+</body>
+</html>

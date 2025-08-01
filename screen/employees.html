@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>従業員管理 - EMS-NestJS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .required {
+            color: #dc3545;
+        }
+        .form-control.is-invalid {
+            border-color: #dc3545;
+        }
+        .form-control.is-valid {
+            border-color: #28a745;
+        }
+        .invalid-feedback {
+            display: block;
+        }
+        .loading-spinner {
+            display: none;
+        }
+        .loading .loading-spinner {
+            display: inline-block;
+        }
+        .loading .btn-text {
+            display: none;
+        }
+        @media (max-width: 768px) {
+            .btn-group {
+                flex-direction: column;
+            }
+            .btn-group .btn {
+                border-radius: 0.375rem !important;
+                margin-bottom: 0.25rem;
+            }
+        }
+        @media (max-width: 576px) {
+            .table-responsive {
+                font-size: 0.875rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <div class="navbar-brand">
+                <i class="bi bi-building me-2"></i>EMS-NestJS
+            </div>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="ナビゲーションの切り替え">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="overview.html"><i class="bi bi-house me-1"></i>Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="employees.html" aria-current="page"><i class="bi bi-people me-1"></i>従業員</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="departments.html"><i class="bi bi-diagram-3 me-1"></i>部署</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="attendance.html"><i class="bi bi-clock me-1"></i>出勤管理</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle me-1"></i>田中 太郎
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i>プロフィール</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>設定</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="login.html"><i class="bi bi-box-arrow-right me-2"></i>ログアウト</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <!-- Page Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+            <div>
+                <h1 class="h3 mb-2 mb-md-0">従業員管理</h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="overview.html">Dashboard</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">従業員管理</li>
+                    </ol>
+                </nav>
+            </div>
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">
+                <i class="bi bi-plus-circle me-1"></i>新規従業員追加
+            </button>
+        </div>
+
+        <!-- Success Alert -->
+        <div class="alert alert-success d-none" id="successAlert" role="alert">
+            <i class="bi bi-check-circle me-2"></i>
+            <span id="successMessage"></span>
+        </div>
+        
+        <!-- Error Alert -->
+        <div class="alert alert-danger d-none" id="errorAlert" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            <span id="errorMessage"></span>
+        </div>
+
+        <!-- Search and Filter -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form id="searchForm">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="searchName" class="form-label">名前・メール検索</label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="searchName" 
+                                   name="search"
+                                   placeholder="田中太郎 または taro@example.com"
+                                   maxlength="100"
+                                   aria-label="名前またはメールアドレスで検索">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="filterDepartment" class="form-label">部署</label>
+                            <select class="form-select" id="filterDepartment" name="departmentId" aria-label="部署でフィルター">
+                                <option value="">すべて</option>
+                                <option value="1">開発部</option>
+                                <option value="2">営業部</option>
+                                <option value="3">人事部</option>
+                                <option value="4">経理部</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="filterPosition" class="form-label">職位</label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="filterPosition" 
+                                   name="position"
+                                   placeholder="エンジニア"
+                                   maxlength="100"
+                                   aria-label="職位でフィルター">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary d-block w-100" id="searchButton">
+                                <span class="loading-spinner spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                <span class="btn-text">
+                                    <i class="bi bi-search me-1"></i>検索
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Employee List -->
+        <div class="card">
+            <div class="card-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+                <div class="d-flex align-items-center">
+                    <h5 class="mb-0 me-3">従業員一覧</h5>
+                    <span class="badge bg-secondary" id="totalCount">全 29 件</span>
+                </div>
+                <div class="d-flex flex-column flex-md-row gap-2">
+                    <div class="d-flex align-items-center">
+                        <label for="sortBy" class="form-label me-2 mb-0">並び順:</label>
+                        <select class="form-select form-select-sm" id="sortBy" name="sortBy" style="width: auto;" aria-label="並び順選択">
+                            <option value="firstName">名前 (昇順)</option>
+                            <option value="firstName-desc">名前 (降順)</option>
+                            <option value="hireDate">入社日 (昇順)</option>
+                            <option value="hireDate-desc">入社日 (降順)</option>
+                            <option value="department">部署 (昇順)</option>
+                            <option value="department-desc">部署 (降順)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Loading Spinner -->
+                <div class="text-center py-5 d-none" id="loadingSpinner">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">読み込み中...</span>
+                    </div>
+                    <p class="mt-2 text-muted">データを読み込んでいます...</p>
+                </div>
+                
+                <!-- Empty State -->
+                <div class="text-center py-5 d-none" id="emptyState">
+                    <i class="bi bi-people display-1 text-muted"></i>
+                    <h5 class="mt-3 text-muted">従業員が見つかりません</h5>
+                    <p class="text-muted">検索条件を変更するか、新しい従業員を追加してください。</p>
+                </div>
+                
+                <!-- Employee Table -->
+                <div class="table-responsive" id="employeeTable">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">
+                                    <button class="btn btn-link p-0 text-decoration-none text-dark fw-bold" data-sort="id">
+                                        ID <i class="bi bi-arrow-up-down ms-1"></i>
+                                    </button>
+                                </th>
+                                <th scope="col">
+                                    <button class="btn btn-link p-0 text-decoration-none text-dark fw-bold" data-sort="name">
+                                        名前 <i class="bi bi-arrow-up-down ms-1"></i>
+                                    </button>
+                                </th>
+                                <th scope="col">メール</th>
+                                <th scope="col">
+                                    <button class="btn btn-link p-0 text-decoration-none text-dark fw-bold" data-sort="department">
+                                        部署 <i class="bi bi-arrow-up-down ms-1"></i>
+                                    </button>
+                                </th>
+                                <th scope="col">職位</th>
+                                <th scope="col">
+                                    <button class="btn btn-link p-0 text-decoration-none text-dark fw-bold" data-sort="hireDate">
+                                        入社日 <i class="bi bi-arrow-up-down ms-1"></i>
+                                    </button>
+                                </th>
+                                <th scope="col">ステータス</th>
+                                <th scope="col">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employeeTableBody">
+                            <tr>
+                                <td>001</td>
+                                <td>田中 太郎</td>
+                                <td>taro.tanaka@example.com</td>
+                                <td>開発部</td>
+                                <td>シニアエンジニア</td>
+                                <td>2022-04-01</td>
+                                <td><span class="badge bg-success">在職中</span></td>
+                                <td>
+                                    <div class="btn-group" role="group" aria-label="従業員操作">
+                                        <button class="btn btn-sm btn-outline-primary" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="詳細表示"
+                                                aria-label="田中太郎の詳細を表示">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-warning" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="編集"
+                                                aria-label="田中太郎の情報を編集">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="削除"
+                                                aria-label="田中太郎を削除">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>002</td>
+                                <td>佐藤 花子</td>
+                                <td>hanako.sato@example.com</td>
+                                <td>営業部</td>
+                                <td>営業マネージャー</td>
+                                <td>2021-08-15</td>
+                                <td><span class="badge bg-success">在職中</span></td>
+                                <td>
+                                    <div class="btn-group" role="group" aria-label="従業員操作">
+                                        <button class="btn btn-sm btn-outline-primary" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="詳細表示"
+                                                aria-label="佐藤花子の詳細を表示">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-warning" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="編集"
+                                                aria-label="佐藤花子の情報を編集">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="削除"
+                                                aria-label="佐藤花子を削除">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>003</td>
+                                <td>鈴木 次郎</td>
+                                <td>jiro.suzuki@example.com</td>
+                                <td>人事部</td>
+                                <td>人事スペシャリスト</td>
+                                <td>2023-01-10</td>
+                                <td><span class="badge bg-success">在職中</span></td>
+                                <td>
+                                    <div class="btn-group" role="group" aria-label="従業員操作">
+                                        <button class="btn btn-sm btn-outline-primary" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="詳細表示"
+                                                aria-label="鈴木次郎の詳細を表示">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-warning" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="編集"
+                                                aria-label="鈴木次郎の情報を編集">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="削除"
+                                                aria-label="鈴木次郎を削除">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>004</td>
+                                <td>高橋 美咲</td>
+                                <td>misaki.takahashi@example.com</td>
+                                <td>経理部</td>
+                                <td>経理マネージャー</td>
+                                <td>2020-11-20</td>
+                                <td><span class="badge bg-success">在職中</span></td>
+                                <td>
+                                    <div class="btn-group" role="group" aria-label="従業員操作">
+                                        <button class="btn btn-sm btn-outline-primary" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="詳細表示"
+                                                aria-label="高橋美咲の詳細を表示">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-warning" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="編集"
+                                                aria-label="高橋美咲の情報を編集">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="削除"
+                                                aria-label="高橋美咲を削除">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>005</td>
+                                <td>山田 健一</td>
+                                <td>kenichi.yamada@example.com</td>
+                                <td>開発部</td>
+                                <td>エンジニア</td>
+                                <td>2024-02-01</td>
+                                <td><span class="badge bg-success">在職中</span></td>
+                                <td>
+                                    <div class="btn-group" role="group" aria-label="従業員操作">
+                                        <button class="btn btn-sm btn-outline-primary" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="詳細表示"
+                                                aria-label="山田健一の詳細を表示">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-warning" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="編集"
+                                                aria-label="山田健一の情報を編集">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="top" 
+                                                title="削除"
+                                                aria-label="山田健一を削除">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <nav aria-label="従業員一覧ページネーション" class="mt-4">
+                    <div class="d-flex justify-content-between align-items-center flex-column flex-md-row gap-3">
+                        <div class="text-muted">
+                            <span id="paginationInfo">1-10 件目 / 全 29 件</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <label for="pageSize" class="form-label mb-0">表示件数:</label>
+                            <select class="form-select form-select-sm" id="pageSize" name="limit" style="width: auto;" aria-label="1ページあたりの表示件数">
+                                <option value="10" selected>10件</option>
+                                <option value="25">25件</option>
+                                <option value="50">50件</option>
+                                <option value="100">100件</option>
+                            </select>
+                        </div>
+                        <ul class="pagination mb-0" id="pagination">
+                            <li class="page-item disabled">
+                                <a class="page-link" href="#" tabindex="-1" aria-disabled="true" aria-label="前のページ">
+                                    <i class="bi bi-chevron-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item active" aria-current="page">
+                                <a class="page-link" href="#">1</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="#">2</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="#">3</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="#" aria-label="次のページ">
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Employee Modal -->
+    <div class="modal fade" id="addEmployeeModal" tabindex="-1" aria-labelledby="addEmployeeModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addEmployeeModalLabel">新規従業員追加</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
+                </div>
+                <form id="addEmployeeForm">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="firstName" class="form-label">
+                                    姓 <span class="required">*</span>
+                                </label>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="firstName" 
+                                       name="firstName"
+                                       placeholder="田中"
+                                       required
+                                       maxlength="50"
+                                       aria-describedby="firstNameError">
+                                <div class="invalid-feedback" id="firstNameError"></div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="lastName" class="form-label">
+                                    名 <span class="required">*</span>
+                                </label>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="lastName" 
+                                       name="lastName"
+                                       placeholder="太郎"
+                                       required
+                                       maxlength="50"
+                                       aria-describedby="lastNameError">
+                                <div class="invalid-feedback" id="lastNameError"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="email" class="form-label">
+                                メールアドレス <span class="required">*</span>
+                            </label>
+                            <input type="email" 
+                                   class="form-control" 
+                                   id="email" 
+                                   name="email"
+                                   placeholder="taro.tanaka@example.com"
+                                   required
+                                   maxlength="255"
+                                   aria-describedby="emailError">
+                            <div class="invalid-feedback" id="emailError"></div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="departmentId" class="form-label">
+                                    部署 <span class="required">*</span>
+                                </label>
+                                <select class="form-select" 
+                                        id="departmentId" 
+                                        name="departmentId"
+                                        required
+                                        aria-describedby="departmentIdError">
+                                    <option value="">選択してください</option>
+                                    <option value="1">開発部</option>
+                                    <option value="2">営業部</option>
+                                    <option value="3">人事部</option>
+                                    <option value="4">経理部</option>
+                                </select>
+                                <div class="invalid-feedback" id="departmentIdError"></div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="position" class="form-label">
+                                    職位 <span class="required">*</span>
+                                </label>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="position" 
+                                       name="position"
+                                       placeholder="エンジニア"
+                                       required
+                                       maxlength="100"
+                                       aria-describedby="positionError">
+                                <div class="invalid-feedback" id="positionError"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="hireDate" class="form-label">
+                                    入社日 <span class="required">*</span>
+                                </label>
+                                <input type="date" 
+                                       class="form-control" 
+                                       id="hireDate" 
+                                       name="hireDate"
+                                       required
+                                       aria-describedby="hireDateError">
+                                <div class="invalid-feedback" id="hireDateError"></div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="salary" class="form-label">給与</label>
+                                <input type="number" 
+                                       class="form-control" 
+                                       id="salary" 
+                                       name="salary"
+                                       placeholder="300000"
+                                       min="0"
+                                       step="1000"
+                                       aria-describedby="salaryError">
+                                <div class="invalid-feedback" id="salaryError"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                        <button type="submit" class="btn btn-success" id="addEmployeeButton">
+                            <span class="loading-spinner spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                            <span class="btn-text">
+                                <i class="bi bi-plus-circle me-1"></i>追加
+                            </span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+
+        // Search form submission
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const button = document.getElementById('searchButton');
+            button.classList.add('loading');
+            
+            setTimeout(() => {
+                button.classList.remove('loading');
+                // Update table with search results
+            }, 1000);
+        });
+
+        // Add employee form submission
+        document.getElementById('addEmployeeForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const button = document.getElementById('addEmployeeButton');
+            button.classList.add('loading');
+            
+            setTimeout(() => {
+                button.classList.remove('loading');
+                // Close modal and show success message
+                const modal = bootstrap.Modal.getInstance(document.getElementById('addEmployeeModal'));
+                modal.hide();
+                
+                const successAlert = document.getElementById('successAlert');
+                document.getElementById('successMessage').textContent = '従業員が正常に追加されました。';
+                successAlert.classList.remove('d-none');
+                
+                setTimeout(() => {
+                    successAlert.classList.add('d-none');
+                }, 5000);
+            }, 2000);
+        });
+
+        // Sort functionality
+        document.querySelectorAll('[data-sort]').forEach(button => {
+            button.addEventListener('click', function() {
+                const sortBy = this.getAttribute('data-sort');
+                // Add sort logic here
+                console.log('Sorting by:', sortBy);
+            });
+        });
+
+        // Page size change
+        document.getElementById('pageSize').addEventListener('change', function() {
+            // Add page size change logic
+            console.log('Page size changed to:', this.value);
+        });
+
+        // Sort dropdown change
+        document.getElementById('sortBy').addEventListener('change', function() {
+            // Add sort logic
+            console.log('Sort changed to:', this.value);
+        });
+    </script>
+</body>
+</html>

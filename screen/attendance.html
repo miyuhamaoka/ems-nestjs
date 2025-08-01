@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>出勤管理 - EMS-NestJS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .clock-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .current-time {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        .current-date {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        .clock-button {
+            font-size: 1.2rem;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            font-weight: bold;
+            min-width: 200px;
+        }
+        .status-badge {
+            font-size: 1rem;
+            padding: 0.5rem 1rem;
+        }
+        .time-display {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .loading-spinner {
+            display: none;
+        }
+        .loading .loading-spinner {
+            display: inline-block;
+        }
+        .loading .btn-text {
+            display: none;
+        }
+        .required {
+            color: #dc3545;
+        }
+        .form-control.is-invalid {
+            border-color: #dc3545;
+        }
+        .form-control.is-valid {
+            border-color: #28a745;
+        }
+        .invalid-feedback {
+            display: block;
+        }
+        @media (max-width: 768px) {
+            .current-time {
+                font-size: 2rem;
+            }
+            .clock-button {
+                font-size: 1rem;
+                padding: 0.8rem 1.5rem;
+                min-width: 150px;
+            }
+            .time-display {
+                font-size: 1.2rem;
+            }
+        }
+        @media (max-width: 576px) {
+            .clock-card {
+                padding: 1.5rem;
+            }
+            .current-time {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <div class="navbar-brand">
+                <i class="bi bi-building me-2"></i>EMS-NestJS
+            </div>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="ナビゲーションの切り替え">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="overview.html"><i class="bi bi-house me-1"></i>Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="employees.html"><i class="bi bi-people me-1"></i>従業員</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="departments.html"><i class="bi bi-diagram-3 me-1"></i>部署</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="attendance.html" aria-current="page"><i class="bi bi-clock me-1"></i>出勤管理</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle me-1"></i>田中 太郎
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i>プロフィール</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>設定</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="login.html"><i class="bi bi-box-arrow-right me-2"></i>ログアウト</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <!-- Page Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+            <div>
+                <h1 class="h3 mb-2 mb-md-0">出勤管理</h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="overview.html">Dashboard</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">出勤管理</li>
+                    </ol>
+                </nav>
+            </div>
+            <a href="attendance-history.html" class="btn btn-outline-primary">
+                <i class="bi bi-clock-history me-1"></i>出勤履歴
+            </a>
+        </div>
+
+        <div class="row">
+            <!-- Clock In/Out Section -->
+            <div class="col-lg-8">
+                <!-- Current Time Display -->
+                <div class="clock-card">
+                    <div class="current-time" id="currentTime">14:30:25</div>
+                    <div class="current-date" id="currentDate">2024年2月1日 (木)</div>
+                </div>
+
+                <!-- Attendance Status -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-calendar-check me-2"></i>本日の出勤状況</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Success Alert -->
+                        <div class="alert alert-success d-none" id="successAlert" role="alert">
+                            <i class="bi bi-check-circle me-2"></i>
+                            <span id="successMessage"></span>
+                        </div>
+                        
+                        <!-- Error Alert -->
+                        <div class="alert alert-danger d-none" id="errorAlert" role="alert">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <span id="errorMessage"></span>
+                        </div>
+
+                        <div class="row text-center">
+                            <div class="col-md-3 col-6 mb-3">
+                                <div class="p-3 bg-light rounded">
+                                    <i class="bi bi-clock-history display-6 text-primary"></i>
+                                    <h6 class="mt-2 mb-1">出勤時刻</h6>
+                                    <div class="time-display text-primary" id="clockInTime">09:00</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6 mb-3">
+                                <div class="p-3 bg-light rounded">
+                                    <i class="bi bi-clock display-6 text-warning"></i>
+                                    <h6 class="mt-2 mb-1">退勤時刻</h6>
+                                    <div class="time-display text-warning" id="clockOutTime">--:--</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6 mb-3">
+                                <div class="p-3 bg-light rounded">
+                                    <i class="bi bi-stopwatch display-6 text-success"></i>
+                                    <h6 class="mt-2 mb-1">勤務時間</h6>
+                                    <div class="time-display text-success" id="workingHours">5時間30分</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6 mb-3">
+                                <div class="p-3 bg-light rounded">
+                                    <i class="bi bi-check-circle display-6 text-info"></i>
+                                    <h6 class="mt-2 mb-1">ステータス</h6>
+                                    <span class="badge bg-success status-badge" id="attendanceStatus">出勤中</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Clock In/Out Buttons -->
+                        <div class="text-center mt-4">
+                            <button class="btn btn-success clock-button me-3 mb-2" id="clockInButton">
+                                <span class="loading-spinner spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                <span class="btn-text">
+                                    <i class="bi bi-play-circle me-2"></i>出勤
+                                </span>
+                            </button>
+                            <button class="btn btn-danger clock-button mb-2 d-none" id="clockOutButton">
+                                <span class="loading-spinner spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                <span class="btn-text">
+                                    <i class="bi bi-stop-circle me-2"></i>退勤
+                                </span>
+                            </button>
+                        </div>
+
+                        <!-- Break Buttons -->
+                        <div class="text-center mt-3">
+                            <button class="btn btn-warning me-2 mb-2" id="breakStartButton">
+                                <i class="bi bi-pause-circle me-1"></i>休憩開始
+                            </button>
+                            <button class="btn btn-info mb-2 d-none" id="breakEndButton">
+                                <i class="bi bi-play-circle me-1"></i>休憩終了
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Today's Summary -->
+            <div class="col-lg-4">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>今日の統計</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>予定勤務時間</span>
+                                <strong>8時間</strong>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>実勤務時間</span>
+                                <strong class="text-success">5時間30分</strong>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>休憩時間</span>
+                                <strong class="text-info">45分</strong>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>残り時間</span>
+                                <strong class="text-warning">2時間30分</strong>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="progress mb-2">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: 69%" aria-valuenow="69" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <small class="text-muted">勤務進捗: 69%</small>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-activity me-2"></i>本日の活動</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="timeline">
+                            <div class="d-flex mb-3">
+                                <div class="flex-shrink-0">
+                                    <div class="bg-success rounded-circle p-2">
+                                        <i class="bi bi-play-circle text-white"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <h6 class="mb-1">出勤</h6>
+                                    <p class="mb-0 text-muted">09:00</p>
+                                </div>
+                            </div>
+                            <div class="d-flex mb-3">
+                                <div class="flex-shrink-0">
+                                    <div class="bg-warning rounded-circle p-2">
+                                        <i class="bi bi-pause-circle text-white"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <h6 class="mb-1">休憩開始</h6>
+                                    <p class="mb-0 text-muted">12:00</p>
+                                </div>
+                            </div>
+                            <div class="d-flex mb-3">
+                                <div class="flex-shrink-0">
+                                    <div class="bg-info rounded-circle p-2">
+                                        <i class="bi bi-play-circle text-white"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <h6 class="mb-1">休憩終了</h6>
+                                    <p class="mb-0 text-muted">12:45</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weekly Summary -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-calendar-week me-2"></i>今週の勤務状況</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th scope="col">日付</th>
+                                        <th scope="col">出勤時刻</th>
+                                        <th scope="col">退勤時刻</th>
+                                        <th scope="col">勤務時間</th>
+                                        <th scope="col">休憩時間</th>
+                                        <th scope="col">ステータス</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>2024/01/29 (月)</td>
+                                        <td>09:00</td>
+                                        <td>18:00</td>
+                                        <td>8時間</td>
+                                        <td>1時間</td>
+                                        <td><span class="badge bg-success">完了</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>2024/01/30 (火)</td>
+                                        <td>09:15</td>
+                                        <td>18:30</td>
+                                        <td>8時間15分</td>
+                                        <td>1時間</td>
+                                        <td><span class="badge bg-success">完了</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>2024/01/31 (水)</td>
+                                        <td>09:00</td>
+                                        <td>17:45</td>
+                                        <td>7時間45分</td>
+                                        <td>1時間</td>
+                                        <td><span class="badge bg-success">完了</span></td>
+                                    </tr>
+                                    <tr class="table-active">
+                                        <td>2024/02/01 (木)</td>
+                                        <td>09:00</td>
+                                        <td>--:--</td>
+                                        <td>5時間30分</td>
+                                        <td>45分</td>
+                                        <td><span class="badge bg-primary">出勤中</span></td>
+                                    </tr>
+                                    <tr class="text-muted">
+                                        <td>2024/02/02 (金)</td>
+                                        <td>--:--</td>
+                                        <td>--:--</td>
+                                        <td>--</td>
+                                        <td>--</td>
+                                        <td><span class="badge bg-secondary">未出勤</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clock Out Confirmation Modal -->
+    <div class="modal fade" id="clockOutModal" tabindex="-1" aria-labelledby="clockOutModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="clockOutModalLabel">退勤確認</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
+                </div>
+                <form id="clockOutForm">
+                    <div class="modal-body">
+                        <div class="alert alert-info" role="alert">
+                            <i class="bi bi-info-circle me-2"></i>
+                            退勤時刻: <strong id="clockOutTimeConfirm">18:00</strong>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="workSummary" class="form-label">本日の業務内容 <span class="required">*</span></label>
+                            <textarea class="form-control" 
+                                      id="workSummary" 
+                                      name="workSummary"
+                                      rows="4"
+                                      placeholder="本日行った業務内容を入力してください"
+                                      required
+                                      maxlength="1000"
+                                      aria-describedby="workSummaryError"></textarea>
+                            <div class="invalid-feedback" id="workSummaryError"></div>
+                            <div class="form-text">残り文字数: <span id="workSummaryCount">1000</span></div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="overtimeReason" class="form-label">残業理由</label>
+                            <textarea class="form-control" 
+                                      id="overtimeReason" 
+                                      name="overtimeReason"
+                                      rows="2"
+                                      placeholder="残業がある場合は理由を入力してください"
+                                      maxlength="500"
+                                      aria-describedby="overtimeReasonError"></textarea>
+                            <div class="invalid-feedback" id="overtimeReasonError"></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                        <button type="submit" class="btn btn-danger" id="confirmClockOutButton">
+                            <span class="loading-spinner spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                            <span class="btn-text">
+                                <i class="bi bi-stop-circle me-1"></i>退勤する
+                            </span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Update current time
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('ja-JP', { hour12: false });
+            const dateString = now.toLocaleDateString('ja-JP', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric', 
+                weekday: 'short' 
+            });
+            
+            document.getElementById('currentTime').textContent = timeString;
+            document.getElementById('currentDate').textContent = dateString;
+        }
+
+        // Update time every second
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // Clock in/out handlers
+        document.getElementById('clockInButton').addEventListener('click', function() {
+            // Add clock in logic
+            this.classList.add('loading');
+            setTimeout(() => {
+                this.classList.add('d-none');
+                document.getElementById('clockOutButton').classList.remove('d-none');
+                document.getElementById('attendanceStatus').textContent = '出勤中';
+                document.getElementById('attendanceStatus').className = 'badge bg-success status-badge';
+                this.classList.remove('loading');
+            }, 1000);
+        });
+
+        document.getElementById('clockOutButton').addEventListener('click', function() {
+            const modal = new bootstrap.Modal(document.getElementById('clockOutModal'));
+            modal.show();
+        });
+
+        // Break handlers
+        document.getElementById('breakStartButton').addEventListener('click', function() {
+            this.classList.add('d-none');
+            document.getElementById('breakEndButton').classList.remove('d-none');
+            document.getElementById('attendanceStatus').textContent = '休憩中';
+            document.getElementById('attendanceStatus').className = 'badge bg-warning status-badge';
+        });
+
+        document.getElementById('breakEndButton').addEventListener('click', function() {
+            this.classList.add('d-none');
+            document.getElementById('breakStartButton').classList.remove('d-none');
+            document.getElementById('attendanceStatus').textContent = '出勤中';
+            document.getElementById('attendanceStatus').className = 'badge bg-success status-badge';
+        });
+
+        // Work summary character counter
+        document.getElementById('workSummary').addEventListener('input', function() {
+            const remaining = 1000 - this.value.length;
+            document.getElementById('workSummaryCount').textContent = remaining;
+        });
+
+        // Clock out form submission
+        document.getElementById('clockOutForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            // Add form validation and submission logic
+        });
+    </script>
+</body>
+</html>
